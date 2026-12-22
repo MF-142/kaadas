@@ -16,7 +16,7 @@ class LockEventCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry, api, interval: int, state=None) -> None:
         super().__init__(
             hass,
-            logger=logging.getLogger(__name__),  # ✅ 已修复
+            logger=logging.getLogger(__name__),
             name="kaadas_lock_event",
             update_interval=timedelta(seconds=interval),
         )
@@ -44,7 +44,7 @@ class DoorbellCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry, api, interval: int) -> None:
         super().__init__(
             hass,
-            logger=logging.getLogger(__name__),  # ← 这里改了
+            logger=logging.getLogger(__name__),
             name="kaadas_doorbell",
             update_interval=timedelta(seconds=interval),
         )
@@ -69,7 +69,7 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry, api, interval: int) -> None:
         super().__init__(
             hass,
-            logger=logging.getLogger(__name__),  # ← 这里改了
+            logger=logging.getLogger(__name__),
             name="kaadas_device_info",
             update_interval=timedelta(seconds=interval),
         )
@@ -85,9 +85,19 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed("Invalid device response")
         wifi_list = body["wifiList"]
         # 自动登录可从多台绑定门锁中选择一台；同一账号下必须关联到所选wifiSN。
-        device = next((d for d in wifi_list if isinstance(d, dict) and
-                       str(d.get("wifiSN") or "") == str(self._api.wifi_sn)),
-                      wifi_list[0] if len(wifi_list) == 1 else {})
+        device = next(
+            (d for d in wifi_list if isinstance(d, dict) and
+             str(d.get("wifiSN") or "") == str(self._api.wifi_sn)),
+            None,
+        )
+        if device is None and len(wifi_list) == 1 and isinstance(wifi_list[0], dict):
+            device = wifi_list[0]
+        if device is None:
+            # 不记录wifiSN或uid，避免设备序列号进入日志。
+            logging.getLogger(__name__).warning(
+                "绑定设备列表中未匹配到当前门锁，设备信息将为空；请检查账号绑定的门锁"
+            )
+            device = {}
         from homeassistant.helpers import device_registry as dr
         registry = dr.async_get(self.hass)
         device_entry = registry.async_get_device(identifiers={(DOMAIN, self._entry.entry_id)})

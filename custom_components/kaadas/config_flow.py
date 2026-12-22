@@ -1,9 +1,13 @@
 """Connection settings and stable-ID member CRUD through HA options."""
+from __future__ import annotations
+
 from copy import deepcopy
+from typing import Any, Mapping
 from uuid import uuid4
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 from .const import DOMAIN, DEFAULT_INTERVALS
@@ -225,6 +229,7 @@ class KaadasConfigFlow(LoginFlowMixin, config_entries.ConfigFlow, domain=DOMAIN)
 
     def __init__(self) -> None:
         self._init_login_state()
+        self._reauth_entry = None
 
     async def async_step_user(self, user_input=None):
         if user_input is not None:
@@ -363,6 +368,82 @@ class KaadasConfigFlow(LoginFlowMixin, config_entries.ConfigFlow, domain=DOMAIN)
         }
         await self._close_login()
         return self.async_create_entry(title=display_name or "凯迪仕门锁", data=data)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> FlowResult:
+        """凭证失效时由 Home Assistant 触发，走 App 账号密码重新认证。"""
+        self._init_login_state()
+        self._reauth_entry = self.hass.config_entries.async_get_entry(
+            self.context["entry_id"]
+        )
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None) -> FlowResult:
+        errors = {}
+        if self._reauth_entry is None:
+            return self.async_abort(reason="reauth_failed")
+        if user_input is not None:
+            auto_input = normalize_auto_input(user_input)
+            if not auto_input["account"] or not auto_input["password"]:
+                errors["base"] = "required_value"
+            else:
+                try:
+                    ok, need_captcha = await self._start_auto_login(auto_input)
+                    if ok:
+                        return await self._finish_reauth()
+                    if need_captcha:
+                        return await self.async_step_reauth_captcha()
+                    errors["base"] = "invalid_auth"
+                except ProtocolError:
+                    errors["base"] = "cannot_connect"
+                    self._login_result = "连接或响应格式异常，请检查网络及认证参数。"
+                    await self._close_login()
+        defaults = self._auto_defaults or {
+            "normal_account_mode": "as_entered",
+            "captcha_account_mode": "auto86",
+            "app_version": DEFAULT_APP_VERSION,
+            "use_captcha": False,
+        }
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=auto_schema(defaults),
+            errors=errors,
+            description_placeholders={"login_result": self._login_result},
+        )
+
+    async def async_step_reauth_captcha(self, user_input=None) -> FlowResult:
+        if self._login_client is None:
+            return await self.async_step_reauth_confirm()
+        errors = {}
+        if user_input is not None and not user_input.get(AUTO_CAPTCHA_REFRESH, False):
+            code = str(user_input.get(AUTO_CAPTCHA_CODE) or "").strip()
+            if not code:
+                errors["base"] = "missing_captcha"
+            else:
+                try:
+                    result = await self._login_client.login_abnormal(code)
+                    if result.ok:
+                        return await self._finish_reauth()
+                    errors["base"] = "invalid_captcha_or_auth"
+                    self._login_result = f"验证业务码 {result.code}：{result.message}。可刷新验证码再试。"
+                except ProtocolError:
+                    errors["base"] = "cannot_connect"
+        return await self._fetch_captcha_form("reauth_captcha", user_input, errors)
+
+    async def _finish_reauth(self) -> FlowResult:
+        """仅刷新访问凭证，保持已绑定的 wifiSN、显示名称与成员配置不变。"""
+        client, entry = self._login_client, self._reauth_entry
+        if client is None or not client.token or not client.uid or entry is None:
+            return await self.async_step_reauth_confirm()
+        data = {
+            **entry.data,
+            "token": client.token,
+            "uid": client.uid,
+            "user_agent": client.device_user_agent,
+            "phone_name": client.device_phone_name,
+            "login_mode": "auto",
+        }
+        await self._close_login()
+        return self.async_update_reload_and_abort(entry, data_updates=data)
 
     @staticmethod
     @callback

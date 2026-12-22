@@ -1,4 +1,4 @@
-/** Kaadas V1.3.4: standalone, native-HA-style members table; no external libraries. */
+/** Kaadas V1.3.5: standalone, native-HA-style members table; no external libraries. */
 class KaadasMembersPanel extends HTMLElement {
   constructor() {
     super();

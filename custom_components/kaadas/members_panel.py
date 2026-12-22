@@ -171,7 +171,7 @@ async def async_register_members_panel(hass: HomeAssistant) -> None:
         frontend_url_path=PANEL_PATH,
         sidebar_title=None,
         sidebar_icon="mdi:account-group",
-        module_url=f"{STATIC_PATH}/members-panel.js?v=1.3.4",
+        module_url=f"{STATIC_PATH}/members-panel.js?v=1.3.5",
         require_admin=True,
     )
     websocket_api.async_register_command(hass, ws_get_members)

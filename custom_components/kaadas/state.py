@@ -120,7 +120,7 @@ class EventState:
         cursor = self.data.get("operation")
         first = cursor is None
         if not valid:
-            if not records and first:
+            if first:
                 self.data["operation"] = {"watermark": now, "keys": []}
             return []
         events = []

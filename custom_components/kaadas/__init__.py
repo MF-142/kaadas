@@ -31,7 +31,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = {**entry.data, **entry.options}
 
     if CONF_USER_AGENT not in data or CONF_PHONE_NAME not in data:
-        raise ConfigEntryAuthFailed("缺少 User-Agent 和 phoneName，请删除集成后重新配置")
+        raise ConfigEntryAuthFailed("缺少 User-Agent 和 phoneName，请通过重新认证补全")
 
     api = KaadasApi(
         hass,

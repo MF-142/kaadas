@@ -1,3 +1,4 @@
+"""门铃访客抓拍图像实体。"""
 from __future__ import annotations
 
 import io
@@ -9,15 +10,28 @@ import aiohttp
 from homeassistant.components.image import ImageEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
-from PIL import Image
 
 from .const import DOMAIN
 from .runtime import device_info
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _rotate_to_jpeg(image_bytes: bytes) -> bytes:
+    """旋转 90 度并统一编码为 JPEG；在 executor 中执行避免阻塞事件循环。"""
+    from PIL import Image
+
+    with Image.open(io.BytesIO(image_bytes)) as image:
+        rotated = image.rotate(90, expand=True)
+        if rotated.mode not in ("RGB", "L"):
+            rotated = rotated.convert("RGB")
+        output = io.BytesIO()
+        rotated.save(output, format="JPEG", quality=90)
+        return output.getvalue()
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -62,11 +76,11 @@ class KaadasDoorbellImage(CoordinatorEntity, ImageEntity):
 
     @property
     def image_last_updated(self) -> datetime | None:
-        """HA 用此判断图片是否更新，前端会自动刷新。必须是 datetime 对象。"""
+        """HA 用此判断图片是否更新，前端会自动刷新。"""
         return self._image_last_updated
 
     async def async_image(self) -> bytes | None:
-        """下载、旋转并返回图片 bytes。"""
+        """下载、旋转并缓存图片；失败时保留上一次抓拍。"""
         event_id = self.coordinator.data.get("event_id")
         thumb_url = self.coordinator.data.get("thumb_url")
 
@@ -77,27 +91,30 @@ class KaadasDoorbellImage(CoordinatorEntity, ImageEntity):
             return self._cached_image
 
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(thumb_url, timeout=10) as response:
-                    if response.status != 200:
-                        _LOGGER.warning("下载门铃图片失败，状态码: %s", response.status)
-                        return self._cached_image
-                    image_bytes = await response.read()
+            async with async_get_clientsession(self.hass).get(thumb_url, timeout=10) as response:
+                if response.status != 200:
+                    _LOGGER.debug("下载门铃图片失败，HTTP %s", response.status)
+                    return self._cached_image
+                image_bytes = await response.read()
+            processed = await self.hass.async_add_executor_job(_rotate_to_jpeg, image_bytes)
+        except (aiohttp.ClientError, TimeoutError, OSError, ValueError) as err:
+            # 仅记录异常类型，避免把可能带签名的图片地址写入日志。
+            _LOGGER.warning("下载或处理门铃图片失败：%s", type(err).__name__)
+            return self._cached_image
 
-            image = Image.open(io.BytesIO(image_bytes))
-            rotated = image.rotate(90, expand=True)
-            output = io.BytesIO()
-            rotated.save(output, format=image.format or "JPEG")
-            self._cached_image = output.getvalue()
-            self._last_event_id = event_id
-            self._image_last_updated = dt_util.utcnow()
+        self._cached_image = processed
+        self._last_event_id = event_id
+        self._image_last_updated = dt_util.utcnow()
 
-            local_path = Path("/config/www/kaadas/doorbell_latest.jpg")
+        local_path = Path(self.hass.config.path("www", "kaadas", "doorbell_latest.jpg"))
+
+        def _write_local() -> None:
             local_path.parent.mkdir(parents=True, exist_ok=True)
-            local_path.write_bytes(self._cached_image)
+            local_path.write_bytes(processed)
 
-            return self._cached_image
+        try:
+            await self.hass.async_add_executor_job(_write_local)
+        except OSError as err:
+            _LOGGER.debug("门铃图片写入本地失败：%s", type(err).__name__)
 
-        except Exception as err:
-            _LOGGER.error("处理门铃图片出错: %s", err)
-            return self._cached_image
+        return processed
