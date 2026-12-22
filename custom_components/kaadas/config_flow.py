@@ -4,6 +4,7 @@
 """Connection settings and stable-ID member CRUD through HA options."""
 from __future__ import annotations
 
+import logging
 from copy import deepcopy
 from typing import Any, Mapping
 from uuid import uuid4
@@ -26,6 +27,8 @@ from .login_client import (
 )
 from . import put_captcha, remove_captcha
 
+
+_LOGGER = logging.getLogger(__name__)
 
 # ---------- UI labels: use direct Chinese labels to avoid frontend translation cache issues ----------
 AUTO_ACCOUNT = "凯迪仕智能 App 登录账号（通常为手机号）"
@@ -176,6 +179,12 @@ class LoginFlowMixin:
             self._login_result = f"服务器要求图形验证码：业务码 {outcome.code}，{outcome.message}。"
             return False, True
         self._login_result = f"业务码 {outcome.code}：{outcome.message}。如 App 需要图形验证码，可勾选后重试。"
+        _LOGGER.warning(
+            "凯迪仕自动登录未成功：业务码 %s，账号格式 %s，App 版本 %s；详细提示见配置页面「最近一次状态」",
+            outcome.code,
+            auto_input.get("normal_account_mode", "as_entered"),
+            auto_input.get("app_version", DEFAULT_APP_VERSION),
+        )
         await self._close_login()
         return False, False
 

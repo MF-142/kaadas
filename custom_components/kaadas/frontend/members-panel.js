@@ -2,7 +2,7 @@
  * Copyright (C) 2026 lin (MF-142)
  * See LICENSE and NOTICE for license and attribution details.
  */
-/** Kaadas V1.3.7: standalone, native-HA-style members table; no external libraries. */
+/** Kaadas V1.3.8: standalone, native-HA-style members table; no external libraries. */
 class KaadasMembersPanel extends HTMLElement {
   constructor() {
     super();

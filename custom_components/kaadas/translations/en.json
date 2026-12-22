@@ -109,7 +109,7 @@
       "duplicate_member": "匹配名已存在，请编辑已有成员。",
       "reserved_member": "该匹配名属于当前内门把手设置，不能设为家庭成员。",
       "inside_conflict": "内门把手编号或名称与已有成员匹配名冲突，请先调整该成员。",
-      "invalid_auth": "账号登录没有成功；可能是认证状态或账号信息问题。请不要连续重试。",
+      "invalid_auth": "Login was not accepted. Check the business code shown in 'Last status' below; if required, enable captcha login or use manual mode. Avoid repeated retries.",
       "cannot_connect": "认证接口无法连接或响应格式不正确，请检查网络、请求头及App版本。",
       "missing_captcha": "请输入图形验证码。",
       "invalid_captcha_or_auth": "图形验证码认证没有成功，请核实验证码和登录账号。",
