@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 lin (MF-142)
+# See LICENSE and NOTICE for license and attribution details.
 """Pure event interpretation; no network, credentials or HA dependencies."""
 from __future__ import annotations
 

@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 lin (MF-142)
+# See LICENSE and NOTICE for license and attribution details.
 """Dedicated, administrator-only horizontal editor for existing member options.
 
 This module changes only the UI/CRUD transport. Business runtime, API and stored
@@ -171,7 +174,7 @@ async def async_register_members_panel(hass: HomeAssistant) -> None:
         frontend_url_path=PANEL_PATH,
         sidebar_title=None,
         sidebar_icon="mdi:account-group",
-        module_url=f"{STATIC_PATH}/members-panel.js?v=1.3.5",
+        module_url=f"{STATIC_PATH}/members-panel.js?v=1.3.7",
         require_admin=True,
     )
     websocket_api.async_register_command(hass, ws_get_members)

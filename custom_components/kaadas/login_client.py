@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 lin (MF-142)
+# See LICENSE and NOTICE for license and attribution details.
 """凯迪仕账号认证客户端。
 
 仅负责账号认证、验证码处理和已绑定设备信息读取。

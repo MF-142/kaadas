@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 lin (MF-142)
+# See LICENSE and NOTICE for license and attribution details.
 """门铃访客抓拍图像实体。"""
 from __future__ import annotations
 

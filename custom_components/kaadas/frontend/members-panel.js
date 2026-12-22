@@ -1,4 +1,8 @@
-/** Kaadas V1.3.5: standalone, native-HA-style members table; no external libraries. */
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 lin (MF-142)
+ * See LICENSE and NOTICE for license and attribution details.
+ */
+/** Kaadas V1.3.7: standalone, native-HA-style members table; no external libraries. */
 class KaadasMembersPanel extends HTMLElement {
   constructor() {
     super();

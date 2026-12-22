@@ -1,0 +1,42 @@
+Kaadas Smart Lock for Home Assistant
+Copyright (C) 2026 lin (MF-142)
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 (AGPL-3.0-only).
+
+The full license text is distributed with this program in the LICENSE file.
+Each source file carries an SPDX-License-Identifier header.
+
+Third-party contributions and attribution
+-----------------------------------------
+The automatic login implementation (App account/password authentication,
+captcha handling, token/UID acquisition and device binding) in V1.3.4 was
+adapted from the work of chexiansheng:
+  * https://github.com/chexiansheng/kaadas
+Original work Copyright (C) chexiansheng.
+
+That upstream repository is no longer publicly accessible, so its original
+license terms could not be verified. If the original rights holder specifies
+different license conditions, those conditions apply to the adapted portions,
+or the adapted portions must be removed or re-licensed accordingly.
+
+The reverse-engineering approach and API flow were inspired by the discussion
+"流程系列] 凯迪仕门锁通过APP抓包方式接入HA" by @starxxxw on hassbian:
+  * https://bbs.hassbian.com/thread-24121-1-1.html
+
+Brand assets
+------------
+The images under custom_components/kaadas/brand/ are derived from the official
+Kaadas marks published at:
+  * https://www.kaadas.com/images/logo.png
+  * https://www.kaadas.com/favicon.ico
+
+"Kaadas" / "凯迪仕" and the associated logos are trademarks and copyright of
+Kaadas (凯迪仕). They are reproduced here solely to identify the service that
+this integration connects to. Their inclusion does not imply endorsement,
+affiliation, or any grant of trademark rights. All trademark rights remain
+with their respective owner.
+
+No Kaadas account credentials, tokens, UIDs, device serial numbers, member
+lists, or captured media are included in this repository.
