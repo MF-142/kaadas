@@ -13,8 +13,18 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
-from .const import CONF_ENABLE_WS, DOMAIN, DEFAULT_INTERVALS
+from .const import (
+    CONF_ENABLE_WS,
+    CONF_MINIAPP_OPENID,
+    CONF_MINIAPP_OPENID_TOKEN,
+    CONF_MINIAPP_PHONE,
+    CONF_MINIAPP_TOKEN,
+    DOMAIN,
+    DEFAULT_INTERVALS,
+)
+from .miniapp_client import MiniAppLoginError, async_exchange_miniapp_token
 from .api import HEADER_FIELDS
 from .state import is_inside, inside_match_name
 from .login_client import (
@@ -54,6 +64,12 @@ MANUAL_DISPLAY_NAME = "HA 门锁显示名称（留空使用门锁昵称）"
 CONN_MODE = "请选择更新方式"
 CONN_MODE_AUTO = "① 自动登录：使用 App 账号密码重新获取 Token / UID / 设备信息"
 CONN_MODE_MANUAL = "② 手动登录：手动填写最新抓包参数"
+
+MINIAPP_ENABLE_WS = "启用小程序实时通道（可选）"
+MINIAPP_TOKEN = "小程序 Token（可选，用于 WS 鉴权）"
+MINIAPP_OPENID = "小程序 openId（可选，用于自动续期）"
+MINIAPP_PHONE = "手机号（可选，用于自动续期）"
+MINIAPP_OPENID_TOKEN = "openIdToken（可选，用于自动续期）"
 
 MEMBER_NAME = "HA 显示名称（仅用于展示）"
 MEMBER_MATCH_NAME = "接口昵称（填写实际抓取值）"
@@ -486,6 +502,7 @@ class KaadasOptionsFlowHandler(LoginFlowMixin, config_entries.OptionsFlow):
             menu_options={
                 "connection": "连接与显示名称",
                 "polling": "轮询与预警通知",
+                "miniapp": "小程序实时通道（可选）",
                 "headers": "独立接口请求头",
                 "inside_handle": "内门把手配置",
                 "members": "成员管理（横向表格、添加、删除）",
@@ -653,8 +670,47 @@ class KaadasOptionsFlowHandler(LoginFlowMixin, config_entries.OptionsFlow):
         fields = {vol.Required(k, default=self.settings.get(k, v)): vol.All(vol.Coerce(int), vol.Range(min=1, max=86400)) for k, v in DEFAULT_INTERVALS.items()}
         fields[vol.Required("event_timezone", default=self.settings.get("event_timezone", "Asia/Shanghai"))] = str
         fields[vol.Required("alarm_notify", default=self.settings.get("alarm_notify", True))] = bool
-        fields[vol.Required(CONF_ENABLE_WS, default=self.settings.get(CONF_ENABLE_WS, True))] = bool
         return self.async_show_form(step_id="polling", data_schema=vol.Schema(fields), errors=errors)
+
+    async def async_step_miniapp(self, user_input=None):
+        """Optional mini-program credentials for WebSocket real-time acceleration."""
+        errors = {}
+        if user_input is not None:
+            enable_ws = bool(user_input.get(MINIAPP_ENABLE_WS, False))
+            token = str(user_input.get(MINIAPP_TOKEN, "")).strip()
+            openid = str(user_input.get(MINIAPP_OPENID, "")).strip()
+            phone = str(user_input.get(MINIAPP_PHONE, "")).strip()
+            open_id_token = str(user_input.get(MINIAPP_OPENID_TOKEN, "")).strip()
+            for key in (CONF_MINIAPP_TOKEN, CONF_MINIAPP_OPENID, CONF_MINIAPP_PHONE, CONF_MINIAPP_OPENID_TOKEN):
+                self.settings.pop(key, None)
+            if openid and phone and not token:
+                try:
+                    token = await async_exchange_miniapp_token(
+                        async_get_clientsession(self.hass), openid, phone, open_id_token
+                    )
+                    if not token:
+                        errors["base"] = "miniapp_login_failed"
+                except MiniAppLoginError:
+                    errors["base"] = "miniapp_login_failed"
+            if not errors:
+                self.settings[CONF_ENABLE_WS] = enable_ws and bool(token)
+                if token:
+                    self.settings[CONF_MINIAPP_TOKEN] = token
+                if openid:
+                    self.settings[CONF_MINIAPP_OPENID] = openid
+                if phone:
+                    self.settings[CONF_MINIAPP_PHONE] = phone
+                if open_id_token:
+                    self.settings[CONF_MINIAPP_OPENID_TOKEN] = open_id_token
+                return self.save()
+        fields = {
+            vol.Optional(MINIAPP_ENABLE_WS, default=bool(self.settings.get(CONF_ENABLE_WS, False))): bool,
+            vol.Optional(MINIAPP_TOKEN, default=self.settings.get(CONF_MINIAPP_TOKEN, "")): text_field(True),
+            vol.Optional(MINIAPP_OPENID, default=self.settings.get(CONF_MINIAPP_OPENID, "")): str,
+            vol.Optional(MINIAPP_PHONE, default=self.settings.get(CONF_MINIAPP_PHONE, "")): str,
+            vol.Optional(MINIAPP_OPENID_TOKEN, default=self.settings.get(CONF_MINIAPP_OPENID_TOKEN, "")): text_field(True),
+        }
+        return self.async_show_form(step_id="miniapp", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_headers(self, user_input=None):
         if user_input is not None:

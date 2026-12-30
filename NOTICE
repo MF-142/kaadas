@@ -27,9 +27,10 @@ The reverse-engineering approach and API flow were inspired by the discussion
 
 WebSocket accelerator
 ---------------------
-The WebSocket accelerator in websocket.py / ws_protocol.py was independently
-implemented against this repository's coordinator contract. Its feature design
-(cloud push refresh) was inspired by the publicly documented features of:
+The optional WebSocket accelerator and mini-program credential exchange in
+websocket.py / ws_protocol.py / miniapp_client.py were independently implemented
+against this repository's coordinator contract. Their feature design
+(cloud push refresh and optional mini-program login) was inspired by the publicly documented features of:
   * https://github.com/shawjiniu/kaadas-ha
 No source code was copied from that repository, which does not publish a
 license. All code in this repository remains under AGPL-3.0-only.

@@ -129,6 +129,7 @@
         "menu_options": {
           "connection": "连接与显示名称",
           "polling": "轮询与预警通知",
+          "miniapp": "小程序实时通道（可选）",
           "headers": "独立接口请求头",
           "inside_handle": "内门把手配置",
           "members": "成员管理（列表、添加、编辑、删除）"
@@ -147,10 +148,20 @@
           "poll_interval_doorbell": "Doorbell interval (seconds)",
           "poll_interval_info": "Device information interval (seconds)",
     "event_timezone": "Timezone for timestamps without an offset",
-    "alarm_notify": "Show HA warning notifications",
-    "enable_ws": "Enable cloud WebSocket real-time acceleration (falls back to polling)"
+    "alarm_notify": "Show HA warning notifications"
   },
-  "description": "The latest warning time is recorded on startup/reload without replaying history; notifications are only emitted when the time changes. WebSocket is an optional accelerator; polling remains active if it fails."
+  "description": "The latest warning time is recorded on startup/reload without replaying history; notifications are only emitted when the time changes."
+      },
+      "miniapp": {
+        "title": "Mini-program real-time channel (optional)",
+        "description": "All fields are optional. Without mini-program credentials the integration uses App login and polling as usual. For WebSocket acceleration, provide a mini-program Token, or openId + phone (optional openIdToken) to exchange for one; enable the switch to activate. Polling remains active on failure.",
+        "data": {
+          "启用小程序实时通道（可选）": "Enable mini-program real-time channel (optional)",
+          "小程序 Token（可选，用于 WS 鉴权）": "Mini-program Token (optional, for WS auth)",
+          "小程序 openId（可选，用于自动续期）": "Mini-program openId (optional, for renewal)",
+          "手机号（可选，用于自动续期）": "Phone number (optional, for renewal)",
+          "openIdToken（可选，用于自动续期）": "openIdToken (optional, for renewal)"
+        }
       },
       "headers": {
         "title": "Endpoint headers",
@@ -288,7 +299,8 @@
       "duplicate_member": "This API nickname is already configured.",
       "reserved_member": "This nickname matches the inside handle.",
       "inside_conflict": "This nickname conflicts with an existing member.",
-      "panel_unavailable": "成员管理独立页面未能注册，请查看 HA 日志中的“成员管理页面注册失败”；门锁其他功能不受影响。"
+      "panel_unavailable": "成员管理独立页面未能注册，请查看 HA 日志中的“成员管理页面注册失败”；门锁其他功能不受影响。",
+      "miniapp_login_failed": "Failed to exchange mini-program credentials for a Token. Check openId, phone and openIdToken, or leave them empty and provide a mini-program Token directly."
     },
     "abort": {
       "no_members": "Add a member first.",

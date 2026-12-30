@@ -1,7 +1,7 @@
 {
   "domain": "kaadas",
   "name": "凯迪仕门锁",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "documentation": "https://github.com/MF-142/kaadas",
   "issue_tracker": "https://github.com/MF-142/kaadas/issues",
   "dependencies": [
