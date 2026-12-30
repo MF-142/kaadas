@@ -14,7 +14,7 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
-from .const import DOMAIN, DEFAULT_INTERVALS
+from .const import CONF_ENABLE_WS, DOMAIN, DEFAULT_INTERVALS
 from .api import HEADER_FIELDS
 from .state import is_inside, inside_match_name
 from .login_client import (
@@ -653,6 +653,7 @@ class KaadasOptionsFlowHandler(LoginFlowMixin, config_entries.OptionsFlow):
         fields = {vol.Required(k, default=self.settings.get(k, v)): vol.All(vol.Coerce(int), vol.Range(min=1, max=86400)) for k, v in DEFAULT_INTERVALS.items()}
         fields[vol.Required("event_timezone", default=self.settings.get("event_timezone", "Asia/Shanghai"))] = str
         fields[vol.Required("alarm_notify", default=self.settings.get("alarm_notify", True))] = bool
+        fields[vol.Required(CONF_ENABLE_WS, default=self.settings.get(CONF_ENABLE_WS, True))] = bool
         return self.async_show_form(step_id="polling", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_headers(self, user_input=None):

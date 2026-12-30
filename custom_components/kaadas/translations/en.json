@@ -146,10 +146,11 @@
           "poll_interval_alarm": "Warning interval (seconds)",
           "poll_interval_doorbell": "Doorbell interval (seconds)",
           "poll_interval_info": "Device information interval (seconds)",
-          "event_timezone": "Timezone for timestamps without an offset",
-          "alarm_notify": "Show HA warning notifications"
-        },
-        "description": "每次启动/重载先记录最新预警time，不播报历史；后续time相同不通知，发生变化才通知。关闭内置通知仍发出kaadas_alarm事件。"
+    "event_timezone": "Timezone for timestamps without an offset",
+    "alarm_notify": "Show HA warning notifications",
+    "enable_ws": "Enable cloud WebSocket real-time acceleration (falls back to polling)"
+  },
+  "description": "The latest warning time is recorded on startup/reload without replaying history; notifications are only emitted when the time changes. WebSocket is an optional accelerator; polling remains active if it fails."
       },
       "headers": {
         "title": "Endpoint headers",

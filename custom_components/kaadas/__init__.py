@@ -22,12 +22,13 @@ from .const import (
 )
 from .coordinator import DeviceInfoCoordinator, DoorbellCoordinator, LockEventCoordinator
 
-PLATFORMS = ["sensor", "binary_sensor", "image"]
+PLATFORMS = ["sensor", "binary_sensor", "image", "lock"]
 
 
 from .api import KaadasApi
 from .runtime import StateManager
 from .coordinator import AlarmCoordinator
+from .websocket import KaadasWebSocket
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -54,6 +55,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     device_info_coordinator = DeviceInfoCoordinator(hass, entry, api, int(data.get(CONF_POLL_INTERVAL_INFO, 14400)))
     alarm_coordinator = AlarmCoordinator(hass, entry, api, int(data.get("poll_interval_alarm", 5)), state)
 
+    ws = KaadasWebSocket(
+        hass,
+        entry,
+        [lock_event_coordinator, doorbell_coordinator, device_info_coordinator, alarm_coordinator],
+    )
+
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
         "api": api,
@@ -63,6 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "lock_event": lock_event_coordinator,
         "doorbell": doorbell_coordinator,
         "device_info": device_info_coordinator,
+        "ws": ws,
         "last_doorbell_id": None,
     }
 
@@ -82,10 +90,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             registry.async_remove(entity.entity_id)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    ws.start()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    ws = entry_data.get("ws") if isinstance(entry_data, dict) else None
+    if ws is not None:
+        await ws.async_stop()
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)

@@ -19,4 +19,12 @@ DOORBELL_ENDPOINT = "/app/record/operation/visit"
 DEVICE_INFO_ENDPOINT = "/app/user/findAllBindDevice"
 ALARM_ENDPOINT = "/app/record/operation/alarm"
 
+# 小程序云端 WebSocket：作为实时加速通道，失败时自动回落到原有轮询。
+WS_URL = "wss://miniws-cn.kaadas.com/ws/api/"
+WS_HEARTBEAT_INTERVAL = 10
+WS_HEARTBEAT_PAYLOAD = '{"msg":"发送心跳"}'
+WS_RECONNECT_BASE = 5
+WS_RECONNECT_MAX = 60
+CONF_ENABLE_WS = "enable_ws"
+
 DEFAULT_INTERVALS = {"poll_interval_event": 5, "poll_interval_alarm": 5, "poll_interval_doorbell": 10, "poll_interval_info": 14400}

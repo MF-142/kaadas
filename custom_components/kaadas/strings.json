@@ -147,9 +147,10 @@
           "poll_interval_doorbell": "门铃访客间隔（秒）",
           "poll_interval_info": "设备信息间隔（秒）",
           "event_timezone": "无时区时间字符串的时区",
-          "alarm_notify": "显示 HA 预警通知"
+          "alarm_notify": "显示 HA 预警通知",
+          "enable_ws": "启用云端 WebSocket 实时加速（失败自动回落轮询）"
         },
-        "description": "每次启动/重载先记录最新预警time，不播报历史；后续time相同不通知，发生变化才通知。关闭内置通知仍发出kaadas_alarm事件。"
+        "description": "每次启动/重载先记录最新预警time，不播报历史；后续time相同不通知，发生变化才通知。关闭内置通知仍发出kaadas_alarm事件。WebSocket 仅作实时加速，失败时轮询继续生效。"
       },
       "headers": {
         "title": "独立接口请求头",

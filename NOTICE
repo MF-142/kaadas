@@ -25,6 +25,15 @@ The reverse-engineering approach and API flow were inspired by the discussion
 "流程系列] 凯迪仕门锁通过APP抓包方式接入HA" by @starxxxw on hassbian:
   * https://bbs.hassbian.com/thread-24121-1-1.html
 
+WebSocket accelerator
+---------------------
+The WebSocket accelerator in websocket.py / ws_protocol.py was independently
+implemented against this repository's coordinator contract. Its feature design
+(cloud push refresh) was inspired by the publicly documented features of:
+  * https://github.com/shawjiniu/kaadas-ha
+No source code was copied from that repository, which does not publish a
+license. All code in this repository remains under AGPL-3.0-only.
+
 Brand assets
 ------------
 The images under custom_components/kaadas/brand/ are derived from the official
