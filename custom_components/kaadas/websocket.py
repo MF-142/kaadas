@@ -59,7 +59,11 @@ class KaadasWebSocket:
             return
         if self._task is None or self._task.done():
             self._stop = False
-            self._task = self.hass.async_create_task(self._run())
+            # Must be a background task: a long-running loop created with
+            # async_create_task would block HA's startup/bootstrap phase.
+            self._task = self.hass.async_create_background_task(
+                self._run(), "kaadas_websocket"
+            )
 
     async def async_stop(self) -> None:
         self._stop = True
@@ -104,7 +108,9 @@ class KaadasWebSocket:
         session = async_get_clientsession(self.hass)
         headers = ws_headers(token)
         async with session.ws_connect(WS_URL, headers=headers, heartbeat=None) as ws:
-            hb_task = self.hass.async_create_task(self._heartbeat(ws))
+            hb_task = self.hass.async_create_background_task(
+                self._heartbeat(ws), "kaadas_websocket_heartbeat"
+            )
             _LOGGER.info("Kaadas WebSocket connected; real-time updates active")
             try:
                 await self._refresh_all(force=True)
