@@ -103,7 +103,7 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             device = {}
         from homeassistant.helpers import device_registry as dr
         registry = dr.async_get(self.hass)
-        device_entry = registry.async_get_device(identifiers={(DOMAIN, self._entry.entry_id)})
+        device_entry = find_device_entry(registry, DOMAIN, self._entry.entry_id)
         settings = {**self._entry.data, **self._entry.options}
         if device_entry:
             registry.async_update_device(device_entry.id, name=settings.get("display_name") or device.get("lockNickname") or "凯迪仕门锁")
@@ -117,6 +117,21 @@ class DeviceInfoCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "power": device.get("power"),
             "open_count": device.get("openCount"),
         }
+
+
+def find_device_entry(registry, domain: str, entry_id: str):
+    """Look up our device entry without the deprecated ``async_get_device``.
+
+    ``async_get_device`` is removed in HA Core 2027.8 because identifiers are no
+    longer unique across config entries. The replacement resolves the device by
+    identifier *and* owning config entry, which is unambiguous. Older HA versions
+    without the new API fall back to the legacy lookup.
+    """
+    identifier = (domain, entry_id)
+    lookup = getattr(registry, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        return lookup(identifier, entry_id)
+    return registry.async_get_device(identifiers={identifier})
 
 
 def records(result):
