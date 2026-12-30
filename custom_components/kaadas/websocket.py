@@ -48,6 +48,7 @@ class KaadasWebSocket:
         self._auth_failed_token: str | None = None
         self._reauth_started = False
         self._last_refresh = 0.0
+        self._handshake_warned = False
 
     def _wifi_sn(self) -> str:
         return str((self.entry.data or {}).get(CONF_WIFI_SN) or "").strip()
@@ -89,12 +90,23 @@ class KaadasWebSocket:
             try:
                 await self._listen(token)
                 backoff = WS_RECONNECT_BASE
+                self._handshake_warned = False
             except KaadasWsAuthError:
                 self._auth_failed_token = token
                 self._trigger_reauth()
                 backoff = WS_RECONNECT_MAX
             except asyncio.CancelledError:
                 raise
+            except aiohttp.WSServerHandshakeError as err:
+                status = getattr(err, "status", None)
+                if not self._handshake_warned:
+                    self._handshake_warned = True
+                    _LOGGER.warning(
+                        "凯迪仕 WebSocket 握手被拒绝（HTTP %s）；当前凭证可能不支持小程序推送通道，已降低重试频率，轮询继续生效",
+                        status,
+                    )
+                _LOGGER.debug("Kaadas WebSocket handshake rejected (HTTP %s); polling continues", status)
+                backoff = 300
             except (aiohttp.ClientError, OSError, TimeoutError) as err:
                 _LOGGER.debug("Kaadas WebSocket disconnected (%s); polling continues", type(err).__name__)
             except Exception as err:  # noqa: BLE001 - keep the integration alive
